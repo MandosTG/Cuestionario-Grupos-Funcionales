@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cuestionario de Grupos Funcionales</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 800px;
+      width: 100%;
+      padding: 2.5rem;
+      position: relative;
+    }
+
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-45deg);
+      font-size: 6rem;
+      color: rgba(102, 126, 234, 0.05);
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 1;
+      white-space: nowrap;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 3px solid #667eea;
+    }
+
+    .header h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 2rem;
+      color: #2d3748;
+    }
+
+    .header p {
+      margin: 0;
+      color: #718096;
+      font-size: 1rem;
+    }
+
+    .progress-bar {
+      background: #e2e8f0;
+      height: 8px;
+      border-radius: 4px;
+      margin-bottom: 2rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      height: 100%;
+      transition: width 0.3s ease;
+      border-radius: 4px;
+    }
+
+    .question-card {
+      background: #f7fafc;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid #667eea;
+      display: none;
+    }
+
+    .question-card.active {
+      display: block;
+    }
+
+    .question-card.locked {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .question-number {
+      color: #667eea;
+      font-weight: 600;
+      font-size: 0.875rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .question-text {
+      color: #2d3748;
+      font-size: 1.125rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      line-height: 1.6;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .option {
+      background: white;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .option:hover:not(.disabled) {
+      border-color: #667eea;
+      background: #f7fafc;
+      transform: translateX(4px);
+    }
+
+    .option.selected {
+      border-color: #667eea;
+      background: #edf2f7;
+    }
+
+    .option.correct {
+      border-color: #48bb78;
+      background: #f0fff4;
+    }
+
+    .option.incorrect {
+      border-color: #f56565;
+      background: #fff5f5;
+    }
+
+    .option.disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .option-letter {
+      background: #667eea;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .option.correct .option-letter {
+      background: #48bb78;
+    }
+
+    .option.incorrect .option-letter {
+      background: #f56565;
+    }
+
+    .option-text {
+      color: #2d3748;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .feedback {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .feedback.correct {
+      background: #f0fff4;
+      color: #22543d;
+      border: 1px solid #48bb78;
+    }
+
+    .feedback.incorrect {
+      background: #fff5f5;
+      color: #742a2a;
+      border: 1px solid #f56565;
+    }
+
+    .next-button {
+      margin-top: 1.5rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      width: 100%;
+      display: none;
+    }
+
+    .next-button.visible {
+      display: block;
+    }
+
+    .next-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .results {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .results h2 {
+      color: #2d3748;
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .score {
+      font-size: 4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 1rem 0;
+    }
+
+    .results-message {
+      color: #718096;
+      font-size: 1.125rem;
+      margin-bottom: 2rem;
+    }
+
+    .stats {
+      background: #f7fafc;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+      text-align: left;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .stat-row:last-child {
+      border-bottom: none;
+    }
+
+    .stat-label {
+      color: #718096;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      color: #2d3748;
+      font-weight: 700;
+    }
+
+    .button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .protection-notice {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    .protection-notice.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 1.5rem;
+      }
+
+      .header h1 {
+        font-size: 1.5rem;
+      }
+
+      .question-text {
+        font-size: 1rem;
+      }
+
+      .score {
+        font-size: 3rem;
+      }
+
+      .watermark {
+        font-size: 3rem;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="watermark">
+   PROTEGIDO
+  </div>
+  <div class="protection-notice" id="protection-notice">
+   ⚠️ Contenido protegido
+  </div>
+  <div class="container">
+   <div class="header">
+    <h1 id="quiz-title">Cuestionario: Grupos Funcionales en Biomoléculas</h1>
+    <p id="quiz-subtitle">Evaluación para Nutriólogos - Debes responder correctamente para avanzar</p>
+   </div>
+   <div id="quiz-container">
+    <div class="progress-bar">
+     <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div id="questions-container"></div>
+   </div>
+   <div id="results-container" class="results hidden">
+    <h2>¡Cuestionario Completado!</h2>
+    <div class="score" id="final-score">
+     100%
+    </div>
+    <p class="results-message" id="completion-message">Has finalizado el cuestionario sobre grupos funcionales en biomoléculas.</p>
+    <div class="stats">
+     <div class="stat-row"><span class="stat-label">Total de preguntas:</span> <span class="stat-value" id="total-questions">10</span>
+     </div>
+     <div class="stat-row"><span class="stat-label">Respuestas correctas:</span> <span class="stat-value" id="correct-answers">10</span>
+     </div>
+     <div class="stat-row"><span class="stat-label">Intentos totales:</span> <span class="stat-value" id="total-attempts">10</span>
+     </div>
+    </div><button class="button" onclick="resetQuiz()">Reintentar Cuestionario</button>
+   </div>
+  </div>
+  <script>
+    // Protecciones contra copia
+    document.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      showProtectionNotice();
+    });
+
+    document.addEventListener('copy', (e) => {
+      e.preventDefault();
+      showProtectionNotice();
+    });
+
+    document.addEventListener('cut', (e) => {
+      e.preventDefault();
+      showProtectionNotice();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      // Bloquear Ctrl+C, Ctrl+A, Ctrl+X, Ctrl+U, F12, Ctrl+Shift+I
+      if ((e.ctrlKey && (e.key === 'c' || e.key === 'a' || e.key === 'x' || e.key === 'u')) ||
+          e.key === 'F12' ||
+          (e.ctrlKey && e.shiftKey && e.key === 'I') ||
+          (e.ctrlKey && e.shiftKey && e.key === 'J') ||
+          (e.ctrlKey && e.shiftKey && e.key === 'C')) {
+        e.preventDefault();
+        showProtectionNotice();
+      }
+    });
+
+    function showProtectionNotice() {
+      const notice = document.getElementById('protection-notice');
+      notice.classList.add('show');
+      setTimeout(() => {
+        notice.classList.remove('show');
+      }, 2000);
+    }
+
+    const defaultConfig = {
+      quiz_title: "Cuestionario: Grupos Funcionales en Biomoléculas",
+      quiz_subtitle: "Evaluación para Nutriólogos - Debes responder correctamente para avanzar",
+      completion_message: "Has finalizado el cuestionario sobre grupos funcionales en biomoléculas.",
+      background_color: "#667eea",
+      surface_color: "#ffffff",
+      text_color: "#2d3748",
+      primary_action_color: "#667eea",
+      secondary_action_color: "#718096",
+      font_family: "Inter",
+      font_size: 16
+    };
+
+    const questions = [
+      {
+        id: "q1",
+        number: 1,
+        text: "Según el texto, ¿cuál es la función principal de un grupo funcional en una biomolécula?",
+        options: [
+          { letter: "a", text: "Determinar sus propiedades químicas y reactividad", correct: true },
+          { letter: "b", text: "Aumentar únicamente su peso molecular", correct: false },
+          { letter: "c", text: "Proveer la mayor parte de la energía de la molécula", correct: false },
+          { letter: "d", text: "Hacer que todas las moléculas sean insolubles en agua", correct: false }
+        ]
+      },
+      {
+        id: "q2",
+        number: 2,
+        text: "¿Qué grupo funcional es clave para la alta solubilidad en agua de los carbohidratos como la glucosa, facilitando su transporte en sangre?",
+        options: [
+          { letter: "a", text: "Grupo carboxilo (-COOH)", correct: false },
+          { letter: "b", text: "Grupo amino (-NH2)", correct: false },
+          { letter: "c", text: "Grupo hidroxilo (-OH)", correct: true },
+          { letter: "d", text: "Grupo éster", correct: false }
+        ]
+      },
+      {
+        id: "q3",
+        number: 3,
+        text: "¿Qué dos grupos funcionales presentes en los aminoácidos son esenciales para la formación del enlace peptídico?",
+        options: [
+          { letter: "a", text: "Hidroxilo (-OH) y fosfato (-PO4)", correct: false },
+          { letter: "b", text: "Carboxilo (-COOH) y amino (-NH2)", correct: true },
+          { letter: "c", text: "Éster y amino (-NH2)", correct: false },
+          { letter: "d", text: "Carboxilo (-COOH) e hidroxilo (-OH)", correct: false }
+        ]
+      },
+      {
+        id: "q4",
+        number: 4,
+        text: "Según el texto, ¿por qué es crítica la interacción entre los grupos funcionales de una proteína para su funcionalidad biológica?",
+        options: [
+          { letter: "a", text: "Aumenta su contenido calórico total", correct: false },
+          { letter: "b", text: "Facilita su almacenamiento como glucógeno", correct: false },
+          { letter: "c", text: "Determina su estructura tridimensional (conformación espacial)", correct: true },
+          { letter: "d", text: "Modifica únicamente su solubilidad en lípidos", correct: false }
+        ]
+      },
+      {
+        id: "q5",
+        number: 5,
+        text: "¿Qué grupo funcional es fundamental en la estructura de los triacilglicéridos (grasas) y debe ser hidrolizado durante la digestión?",
+        options: [
+          { letter: "a", text: "Grupo éster", correct: true },
+          { letter: "b", text: "Grupo amino (-NH2)", correct: false },
+          { letter: "c", text: "Grupo hidroxilo (-OH)", correct: false },
+          { letter: "d", text: "Grupo fosfato", correct: false }
+        ]
+      },
+      {
+        id: "q6",
+        number: 6,
+        text: "La hidrólisis de los grupos éster en los triacilglicéridos durante la digestión libera principalmente:",
+        options: [
+          { letter: "a", text: "Aminoácidos y glucosa", correct: false },
+          { letter: "b", text: "Solo ácidos grasos", correct: false },
+          { letter: "c", text: "Ácidos grasos y glicerol", correct: true },
+          { letter: "d", text: "Vitaminas y neurotransmisores", correct: false }
+        ]
+      },
+      {
+        id: "q7",
+        number: 7,
+        text: "En el contexto de las vitaminas, ¿cuál es el rol principal de sus grupos funcionales específicos?",
+        options: [
+          { letter: "a", text: "Ser la principal fuente de energía inmediata", correct: false },
+          { letter: "b", text: "Formar la estructura principal de las membranas celulares", correct: false },
+          { letter: "c", text: "Permitirles actuar como cofactores o coenzimas", correct: true },
+          { letter: "d", text: "Aportar la mayor parte de la masa estructural de los tejidos", correct: false }
+        ]
+      },
+      {
+        id: "q8",
+        number: 8,
+        text: "El texto menciona a la Vitamina B6 (con su grupo fosfato) como una coenzima crucial en el metabolismo de:",
+        options: [
+          { letter: "a", text: "Los carbohidratos complejos", correct: false },
+          { letter: "b", text: "Los aminoácidos", correct: true },
+          { letter: "c", text: "Los ácidos grasos de cadena larga", correct: false },
+          { letter: "d", text: "Los triacilglicéridos", correct: false }
+        ]
+      },
+      {
+        id: "q9",
+        number: 9,
+        text: "Para un nutriólogo, ¿por qué es fundamental entender cómo los grupos funcionales influyen en la solubilidad de los nutrientes?",
+        options: [
+          { letter: "a", text: "Para cambiar la composición química de los alimentos", correct: false },
+          { letter: "b", text: "Para calcular el contenido exacto de pH de una dieta", correct: false },
+          { letter: "c", text: "Para determinar únicamente el sabor de los alimentos", correct: false },
+          { letter: "d", text: "Para formular planes dietéticos que maximicen la absorción y biodisponibilidad", correct: true }
+        ]
+      },
+      {
+        id: "q10",
+        number: 10,
+        text: "Según el documento, un beneficio clave de este conocimiento para un profesional de la nutrición es la capacidad de:",
+        options: [
+          { letter: "a", text: "Identificar interacciones antagónicas o sinérgicas entre nutrientes", correct: true },
+          { letter: "b", text: "Prescribir medicamentos farmacéuticos", correct: false },
+          { letter: "c", text: "Realizar cirugías metabólicas", correct: false },
+          { letter: "d", text: "Ignorar la suplementación y enfocarse solo en macronutrientes", correct: false }
+        ]
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let questionAttempts = {};
+    let totalAttempts = 0;
+
+    const dataHandler = {
+      onDataChanged(data) {
+        // No necesitamos hacer nada aquí ya que manejamos el estado localmente
+      }
+    };
+
+    async function initializeApp() {
+      if (window.dataSdk) {
+        const initResult = await window.dataSdk.init(dataHandler);
+        if (!initResult.isOk) {
+          console.error("Error al inicializar Data SDK");
+        }
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            const titleElement = document.getElementById('quiz-title');
+            const subtitleElement = document.getElementById('quiz-subtitle');
+            const completionElement = document.getElementById('completion-message');
+            const baseFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+
+            if (titleElement) {
+              titleElement.textContent = config.quiz_title || defaultConfig.quiz_title;
+              titleElement.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              titleElement.style.fontSize = `${baseSize * 2}px`;
+              titleElement.style.color = config.text_color || defaultConfig.text_color;
+            }
+
+            if (subtitleElement) {
+              subtitleElement.textContent = config.quiz_subtitle || defaultConfig.quiz_subtitle;
+              subtitleElement.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              subtitleElement.style.fontSize = `${baseSize}px`;
+              subtitleElement.style.color = config.secondary_action_color || defaultConfig.secondary_action_color;
+            }
+
+            if (completionElement) {
+              completionElement.textContent = config.completion_message || defaultConfig.completion_message;
+              completionElement.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              completionElement.style.fontSize = `${baseSize * 1.125}px`;
+              completionElement.style.color = config.secondary_action_color || defaultConfig.secondary_action_color;
+            }
+
+            document.body.style.background = `linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, ${config.primary_action_color || defaultConfig.primary_action_color} 100%)`;
+            
+            const container = document.querySelector('.container');
+            if (container) {
+              container.style.background = config.surface_color || defaultConfig.surface_color;
+            }
+
+            const buttons = document.querySelectorAll('.button, .next-button');
+            buttons.forEach(button => {
+              button.style.background = `linear-gradient(135deg, ${config.primary_action_color || defaultConfig.primary_action_color} 0%, ${config.background_color || defaultConfig.background_color} 100%)`;
+              button.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              button.style.fontSize = `${baseSize}px`;
+            });
+
+            const progressFill = document.getElementById('progress-fill');
+            if (progressFill) {
+              progressFill.style.background = `linear-gradient(90deg, ${config.primary_action_color || defaultConfig.primary_action_color} 0%, ${config.background_color || defaultConfig.background_color} 100%)`;
+            }
+
+            const questionCards = document.querySelectorAll('.question-card');
+            questionCards.forEach(card => {
+              card.style.borderLeftColor = config.primary_action_color || defaultConfig.primary_action_color;
+            });
+
+            const questionNumbers = document.querySelectorAll('.question-number');
+            questionNumbers.forEach(num => {
+              num.style.color = config.primary_action_color || defaultConfig.primary_action_color;
+              num.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              num.style.fontSize = `${baseSize * 0.875}px`;
+            });
+
+            const questionTexts = document.querySelectorAll('.question-text');
+            questionTexts.forEach(text => {
+              text.style.color = config.text_color || defaultConfig.text_color;
+              text.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              text.style.fontSize = `${baseSize * 1.125}px`;
+            });
+
+            const optionTexts = document.querySelectorAll('.option-text');
+            optionTexts.forEach(text => {
+              text.style.color = config.text_color || defaultConfig.text_color;
+              text.style.fontFamily = `${customFont}, ${baseFontStack}`;
+              text.style.fontSize = `${baseSize}px`;
+            });
+
+            const optionLetters = document.querySelectorAll('.option-letter');
+            optionLetters.forEach(letter => {
+              if (!letter.closest('.option').classList.contains('correct') && 
+                  !letter.closest('.option').classList.contains('incorrect')) {
+                letter.style.background = config.primary_action_color || defaultConfig.primary_action_color;
+              }
+            });
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.config.background_color = value;
+                    window.elementSdk.setConfig({ background_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.surface_color || defaultConfig.surface_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.config.surface_color = value;
+                    window.elementSdk.setConfig({ surface_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.config.text_color = value;
+                    window.elementSdk.setConfig({ text_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.config.primary_action_color = value;
+                    window.elementSdk.setConfig({ primary_action_color: value });
+                  }
+                }
+              },
+              {
+                get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (value) => {
+                  if (window.elementSdk) {
+                    window.elementSdk.config.secondary_action_color = value;
+                    window.elementSdk.setConfig({ secondary_action_color: value });
+                  }
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: {
+              get: () => config.font_family || defaultConfig.font_family,
+              set: (value) => {
+                if (window.elementSdk) {
+                  window.elementSdk.config.font_family = value;
+                  window.elementSdk.setConfig({ font_family: value });
+                }
+              }
+            },
+            fontSizeable: {
+              get: () => config.font_size || defaultConfig.font_size,
+              set: (value) => {
+                if (window.elementSdk) {
+                  window.elementSdk.config.font_size = value;
+                  window.elementSdk.setConfig({ font_size: value });
+                }
+              }
+            }
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["quiz_title", config.quiz_title || defaultConfig.quiz_title],
+            ["quiz_subtitle", config.quiz_subtitle || defaultConfig.quiz_subtitle],
+            ["completion_message", config.completion_message || defaultConfig.completion_message]
+          ])
+        });
+      }
+
+      renderQuestions();
+      showCurrentQuestion();
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questions-container');
+      container.innerHTML = '';
+
+      questions.forEach((question, index) => {
+        const questionCard = document.createElement('div');
+        questionCard.className = 'question-card';
+        questionCard.id = `question-${question.id}`;
+        questionCard.innerHTML = `
+          <div class="question-number">Pregunta ${question.number} de ${questions.length}</div>
+          <div class="question-text">${question.text}</div>
+          <div class="options" id="options-${question.id}">
+            ${question.options.map(option => `
+              <div class="option" data-question="${question.id}" data-letter="${option.letter}" data-correct="${option.correct}">
+                <div class="option-letter">${option.letter}</div>
+                <div class="option-text">${option.text}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="feedback hidden" id="feedback-${question.id}"></div>
+          <button class="next-button" id="next-${question.id}" onclick="nextQuestion()">Siguiente Pregunta →</button>
+        `;
+        container.appendChild(questionCard);
+
+        questionAttempts[question.id] = 0;
+      });
+
+      document.querySelectorAll('.option').forEach(option => {
+        option.addEventListener('click', handleOptionClick);
+      });
+
+      updateProgress();
+    }
+
+    function showCurrentQuestion() {
+      document.querySelectorAll('.question-card').forEach((card, index) => {
+        card.classList.remove('active');
+        if (index === currentQuestionIndex) {
+          card.classList.add('active');
+        }
+      });
+    }
+
+    async function handleOptionClick(event) {
+      const option = event.currentTarget;
+      const questionId = option.dataset.question;
+      const isCorrect = option.dataset.correct === 'true';
+      const letter = option.dataset.letter;
+
+      const optionsContainer = document.getElementById(`options-${questionId}`);
+      const allOptions = optionsContainer.querySelectorAll('.option');
+      
+      // Verificar si ya se respondió correctamente
+      const alreadyAnswered = Array.from(allOptions).some(opt => opt.classList.contains('correct'));
+      if (alreadyAnswered) {
+        return;
+      }
+
+      questionAttempts[questionId]++;
+      totalAttempts++;
+
+      if (isCorrect) {
+        // Respuesta correcta
+        allOptions.forEach(opt => {
+          opt.classList.add('disabled');
+        });
+        option.classList.add('correct');
+
+        const feedback = document.getElementById(`feedback-${questionId}`);
+        feedback.classList.remove('hidden');
+        feedback.className = 'feedback correct';
+        feedback.textContent = '✓ ¡Correcto! Excelente conocimiento.';
+
+        // Mostrar botón de siguiente
+        const nextButton = document.getElementById(`next-${questionId}`);
+        nextButton.classList.add('visible');
+
+        // Guardar en Data SDK
+        if (window.dataSdk) {
+          const result = await window.dataSdk.create({
+            question_id: questionId,
+            selected_answer: letter,
+            is_correct: true,
+            timestamp: new Date().toISOString(),
+            attempts: questionAttempts[questionId]
+          });
+
+          if (!result.isOk) {
+            console.error("Error al guardar respuesta");
+          }
+        }
+
+        updateProgress();
+      } else {
+        // Respuesta incorrecta
+        option.classList.add('incorrect');
+        
+        const feedback = document.getElementById(`feedback-${questionId}`);
+        feedback.classList.remove('hidden');
+        feedback.className = 'feedback incorrect';
+        feedback.textContent = '✗ Incorrecto. Intenta nuevamente con otra opción.';
+
+        // Deshabilitar temporalmente esta opción
+        option.classList.add('disabled');
+
+        // Remover el estilo incorrecto después de 1 segundo
+        setTimeout(() => {
+          option.classList.remove('incorrect');
+          feedback.classList.add('hidden');
+        }, 1500);
+      }
+    }
+
+    function nextQuestion() {
+      currentQuestionIndex++;
+      
+      if (currentQuestionIndex >= questions.length) {
+        showResults();
+      } else {
+        showCurrentQuestion();
+      }
+    }
+
+    function updateProgress() {
+      const percentage = ((currentQuestionIndex + 1) / questions.length) * 100;
+      const progressFill = document.getElementById('progress-fill');
+      progressFill.style.width = `${percentage}%`;
+    }
+
+    function showResults() {
+      document.getElementById('quiz-container').classList.add('hidden');
+      document.getElementById('results-container').classList.remove('hidden');
+      
+      document.getElementById('final-score').textContent = '100%';
+      document.getElementById('total-questions').textContent = questions.length;
+      document.getElementById('correct-answers').textContent = questions.length;
+      document.getElementById('total-attempts').textContent = totalAttempts;
+    }
+
+    function resetQuiz() {
+      currentQuestionIndex = 0;
+      questionAttempts = {};
+      totalAttempts = 0;
+      
+      document.getElementById('quiz-container').classList.remove('hidden');
+      document.getElementById('results-container').classList.add('hidden');
+      
+      renderQuestions();
+      showCurrentQuestion();
+    }
+
+    document.addEventListener('DOMContentLoaded', initializeApp);
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99d177c0d3d13178',t:'MTc2MjkwMjY3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
